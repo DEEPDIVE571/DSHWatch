@@ -7,6 +7,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,10 +19,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** 运动感淡绿色（完成/圆环强调色）。 */
@@ -41,6 +44,7 @@ fun CompletionRing(
     stroke: Dp = 4.dp,
     blocks: Int = 24,
     animate: Boolean = true,
+    showPercent: Boolean = false,
     trackColor: Color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
     color: Color = SportyGreen
 ) {
@@ -82,6 +86,16 @@ fun CompletionRing(
                     else -> drawRect(trackColor, topLeft = Offset(bx, by), size = Size(block, block))
                 }
             }
+        }
+        // 圆环中心：动态实时百分比（随填充跳动，完成定格 100%）
+        if (showPercent) {
+            Text(
+                "${(animated * 100).roundToInt()}%",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = color,
+                maxLines = 1
+            )
         }
     }
 }
