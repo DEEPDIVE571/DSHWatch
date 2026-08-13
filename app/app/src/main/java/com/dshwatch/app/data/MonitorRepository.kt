@@ -371,7 +371,7 @@ object MonitorRepository {
             is QuestionRequested -> handleQuestionRequested(ctx, frame)
             is QuestionResolved -> handleQuestionResolved(ctx, frame)
             is SessionProjection -> handleProjection(ctx, frame)
-            is StreamError -> pushFeed(frame.sessionId, "流错误: ${frame.message}", "system")
+            is StreamError -> pushFeed(frame.sessionId, "流错误: ${frame.message}", "error")
             is HostSessionAdded -> handleSessionAdded(frame)
             is HostSessionRemoved -> {
                 _state.value = _state.value.copy(sessions = _state.value.sessions - frame.sessionId)
@@ -382,7 +382,7 @@ object MonitorRepository {
                     sessions = _state.value.sessions + (frame.sessionId to s.copy(running = frame.running))
                 )
             }
-            is HostAgentError -> pushFeed(frame.sessionId, "智能体错误: ${frame.message}", "system")
+            is HostAgentError -> pushFeed(frame.sessionId, "智能体错误: ${frame.message}", "error")
         }
     }
 
@@ -392,7 +392,17 @@ object MonitorRepository {
         val e = f.event
         val s = _state.value.sessions[f.sessionId]
         val text = describeEvent(e)
-        if (text != null) pushFeed(f.sessionId, text, kindOf(e.type), turnEnd = e.type == "turn/end")
+        var kind = kindOf(e.type)
+        // 工具返回结果若带错误标记 → 归类为"报错"
+        if (e.type == "tool/result") {
+            val isErr = e.data
+                ?.optJSONObject("message")
+                ?.optJSONArray("content")
+                ?.optJSONObject(0)
+                ?.optBoolean("isError") == true
+            if (isErr) kind = "error"
+        }
+        if (text != null) pushFeed(f.sessionId, text, kind, turnEnd = e.type == "turn/end")
         // 每一轮处理完成 → 推送"任务完成"通知（自定义文本 + TaskNNN 每天重置）
         if (e.type == "turn/end" && Prefs(ctx).notifyJobs) {
             val n = Prefs(ctx).nextTaskNumber()
@@ -529,7 +539,13 @@ object MonitorRepository {
                 val name = d?.optString("name") ?: "?"
                 "调用工具 $name"
             }
-            "tool/result" -> "工具返回结果"
+            "tool/result" -> {
+                val isErr = d?.optJSONObject("message")
+                    ?.optJSONArray("content")
+                    ?.optJSONObject(0)
+                    ?.optBoolean("isError") == true
+                if (isErr) "工具调用报错" else "工具返回结果"
+            }
             "todo/write" -> "更新任务清单"
             "approval/asked" -> "等待授权: ${d?.optString("toolName") ?: "?"}"
             "approval/decided" -> "授权结果: ${d?.optString("outcome") ?: "?"}"

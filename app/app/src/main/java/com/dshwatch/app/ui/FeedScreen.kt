@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -54,6 +55,7 @@ import com.dshwatch.app.data.MonitorState
 private class FeedGroup(val title: String, val icon: ImageVector, val kind: String)
 
 private val GROUPS = listOf(
+    FeedGroup("报错", Icons.Filled.ErrorOutline, "error"),
     FeedGroup("消息", Icons.Filled.Message, "message"),
     FeedGroup("工具调用", Icons.Filled.Build, "tool"),
     FeedGroup("事件", Icons.Filled.Event, "event"),
@@ -66,6 +68,7 @@ private val GROUPS = listOf(
 @Composable
 @androidx.compose.runtime.ReadOnlyComposable
 private fun kindColor(kind: String): Color = when (kind) {
+    "error" -> MaterialTheme.colorScheme.error
     "approval" -> MaterialTheme.colorScheme.error
     "question" -> MaterialTheme.colorScheme.secondary
     "tool" -> MaterialTheme.colorScheme.primary
@@ -76,6 +79,7 @@ private fun kindColor(kind: String): Color = when (kind) {
 }
 
 private fun kindLabel(kind: String): String = when (kind) {
+    "error" -> "报错"
     "approval" -> "授权"
     "question" -> "提问"
     "tool" -> "工具"
