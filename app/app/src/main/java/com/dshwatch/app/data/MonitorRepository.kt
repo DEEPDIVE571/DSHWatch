@@ -593,6 +593,24 @@ object MonitorRepository {
         scope.launch { c.respondCancel(rpcId) }
     }
 
+    /**
+     * 重置状态与概览：清空会话/动态/待办/任务计数，然后重新拉取。
+     * 连接与服务器配置保持不变。
+     */
+    fun resetState() {
+        _state.value = _state.value.copy(
+            sessions = emptyMap(),
+            approvals = emptyList(),
+            questions = emptyList(),
+            feed = emptyList(),
+            currentTask = 0,
+            lastError = null
+        )
+        lastJobStatus.clear()
+        appContext?.let { Prefs(it).resetTaskCounter() }
+        refresh()
+    }
+
     fun shutdown() {
         stop()
         scope.cancel()

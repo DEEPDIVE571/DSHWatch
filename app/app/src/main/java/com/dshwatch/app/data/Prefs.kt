@@ -63,6 +63,11 @@ class Prefs(context: Context) {
         return if (lastDate == today) sp.getInt(KEY_TASK_COUNT, 0) else 0
     }
 
+    /** 重置当日任务计数（下一次完成轮次回到 Task001）。 */
+    fun resetTaskCounter() {
+        sp.edit().remove(KEY_TASK_DATE).remove(KEY_TASK_COUNT).apply()
+    }
+
     companion object {
         private const val KEY_URL = "serverUrl"
         private const val KEY_TOKEN = "token"
