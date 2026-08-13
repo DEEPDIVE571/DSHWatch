@@ -263,7 +263,9 @@ private fun FlowchartHeader(s: SessionView, currentTask: Int) {
                     progress = ringProgress,
                     size = 60.dp,
                     stroke = 4.dp,
-                    showPercent = true
+                    showPercent = true,
+                    // 有任务步骤时：每步完成快速跳动（实时跟随步骤）；无步骤时：整圈慢速填充
+                    durationMs = if (s.todos.isNotEmpty()) 400 else 2200
                 )
             }
         }
