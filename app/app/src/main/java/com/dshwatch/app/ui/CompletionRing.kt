@@ -1,8 +1,10 @@
 package com.dshwatch.app.ui
 
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -44,6 +46,7 @@ fun CompletionRing(
     stroke: Dp = 4.dp,
     blocks: Int = 24,
     animate: Boolean = true,
+    durationMs: Int = 2200,
     showPercent: Boolean = false,
     trackColor: Color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
     color: Color = SportyGreen
@@ -51,7 +54,7 @@ fun CompletionRing(
     val animated by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
         animationSpec = if (animate) {
-            spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)
+            tween(durationMillis = durationMs, easing = FastOutSlowInEasing)
         } else {
             spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessHigh)
         },
@@ -100,12 +103,12 @@ fun CompletionRing(
     }
 }
 
-/** 一次性自动填满的像素小圆环（用于动态里的"本轮完成"提示）。 */
+/** 一次性自动填满的像素小圆环（用于动态里的"本轮完成"提示，节奏轻快）。 */
 @Composable
 fun AutoFillCheckRing(size: Dp = 18.dp, stroke: Dp = 2.dp) {
     var done by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) {
         done = 1f
     }
-    CompletionRing(progress = done, size = size, stroke = stroke)
+    CompletionRing(progress = done, size = size, stroke = stroke, durationMs = 900)
 }
