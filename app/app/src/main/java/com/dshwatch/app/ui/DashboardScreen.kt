@@ -197,37 +197,39 @@ private fun QuestionBanner(q: PendingQuestion) {
 @Composable
 private fun FlowchartHeader(s: SessionView, currentTask: Int) {
     Spacer(Modifier.height(16.dp))
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (s.running) {
-                    Text("运行中", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(8.dp))
-                }
-                Text(s.updatedAt.relativeTime(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.weight(1f))
-                if (currentTask > 0) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                    ) {
-                        Text(
-                            "Task%03d".format(currentTask),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(8.dp))
-                }
-                Text("会话 ${s.shortId}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column {
+        // 元信息行（全宽）
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (s.running) {
+                Text("运行中", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(8.dp))
             }
-            Spacer(Modifier.height(6.dp))
-            var detailsExpanded by remember { mutableStateOf(false) }
+            Text(s.updatedAt.relativeTime(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.weight(1f))
+            if (currentTask > 0) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                ) {
+                    Text(
+                        "Task%03d".format(currentTask),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+            }
+            Text("会话 ${s.shortId}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.height(6.dp))
+        // 标题行 + 圆环：圆环中轴与标题中轴对齐，不随展开移动
+        var detailsExpanded by remember { mutableStateOf(false) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Row(
                 Modifier
-                    .fillMaxWidth()
+                    .weight(1f)
                     .clickable { detailsExpanded = !detailsExpanded },
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -247,39 +249,40 @@ private fun FlowchartHeader(s: SessionView, currentTask: Int) {
                     modifier = Modifier.size(20.dp)
                 )
             }
-            if (detailsExpanded) {
-                Column(Modifier.padding(top = 6.dp, bottom = 4.dp)) {
-                    (s.goal ?: s.title)?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 6, overflow = TextOverflow.Ellipsis)
-                    }
-                    s.cwd?.let {
-                        Text("目录：$it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                    s.stats?.let {
-                        Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
-                    }
-                    s.lastActivity?.let {
-                        Text("最近：$it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
+            Spacer(Modifier.width(16.dp))
+            // 圆环（放大 60dp，与标题中轴对齐，固定位置）
+            Box(Modifier.width(80.dp), contentAlignment = Alignment.Center) {
+                val ringProgress = if (s.todos.isNotEmpty()) {
+                    s.doneTodos.toFloat() / s.todos.size
+                } else if (s.turnDone) {
+                    1f
+                } else {
+                    0f
                 }
+                CompletionRing(
+                    progress = ringProgress,
+                    size = 60.dp,
+                    stroke = 4.dp,
+                    showPercent = true
+                )
             }
         }
-        // 右侧固定区域：进度圆环（始终显示，中心动态百分比），与文字列之间留足间距
-        Spacer(Modifier.width(16.dp))
-        Box(Modifier.width(72.dp), contentAlignment = Alignment.Center) {
-            val ringProgress = if (s.todos.isNotEmpty()) {
-                s.doneTodos.toFloat() / s.todos.size
-            } else if (s.turnDone) {
-                1f
-            } else {
-                0f
+        // 二级菜单式展开详情（在标题下方展开，不影响上方布局与圆环位置）
+        if (detailsExpanded) {
+            Column(Modifier.padding(top = 8.dp, bottom = 4.dp)) {
+                (s.goal ?: s.title)?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 6, overflow = TextOverflow.Ellipsis)
+                }
+                s.cwd?.let {
+                    Text("目录：$it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                s.stats?.let {
+                    Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                }
+                s.lastActivity?.let {
+                    Text("最近：$it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
             }
-            CompletionRing(
-                progress = ringProgress,
-                size = 52.dp,
-                stroke = 4.dp,
-                showPercent = true
-            )
         }
     }
     Spacer(Modifier.height(20.dp))
