@@ -60,6 +60,8 @@ data class SessionView(
     val todos: List<TodoItem> = emptyList(),
     val lastActivity: String? = null,
     val lastEventAt: Long = 0L,
+    /** 当前一轮是否已完成（turn/end 后为 true，新一轮 turn/start 后为 false）。 */
+    val turnDone: Boolean = false,
 ) {
     val shortId: String get() = sessionId.removePrefix("session-").take(8)
     val doneTodos: Int get() = todos.count { it.status == "completed" }
@@ -401,7 +403,12 @@ object MonitorRepository {
             lastEventAt = e.time,
             lastActivity = text,
             updatedAt = maxOf(s.updatedAt, e.time),
-            running = if (e.type == "turn/start") true else s.running
+            running = if (e.type == "turn/start") true else s.running,
+            turnDone = when (e.type) {
+                "turn/end" -> true
+                "turn/start" -> false
+                else -> s.turnDone
+            }
         )
         if (e.type == "todo/write" && e.data != null) {
             val todos = e.data.optJSONArray("todos")
