@@ -226,7 +226,7 @@ private fun FlowchartHeader(s: SessionView, currentTask: Int, showSync: Boolean)
                     }
                     Spacer(Modifier.width(8.dp))
                 }
-                Text("会话 ${s.shortId}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("会话 ${s.shortId}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.height(6.dp))
             var detailsExpanded by remember { mutableStateOf(false) }
@@ -269,36 +269,39 @@ private fun FlowchartHeader(s: SessionView, currentTask: Int, showSync: Boolean)
                 }
             }
         }
-        // 右侧：进度圆环（始终显示）——有任务清单时按步骤填充；无清单时每轮完成从0填满到100%
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            val ringProgress = if (s.todos.isNotEmpty()) {
-                s.doneTodos.toFloat() / s.todos.size
-            } else if (s.turnDone) {
-                1f
-            } else {
-                0f
-            }
-            CompletionRing(
-                progress = ringProgress,
-                size = 56.dp,
-                stroke = 4.dp
-            )
-            Spacer(Modifier.height(4.dp))
-            val syncVisible by animateFloatAsState(
-                targetValue = if (showSync) 1f else 0f,
-                animationSpec = tween(500),
-                label = "syncRate"
-            )
-            if (syncVisible > 0f) {
-                Text(
-                    "同步率100%",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .scale(0.7f + 0.3f * syncVisible)
-                        .alpha(syncVisible)
+        // 右侧固定区域：进度圆环（始终显示）+ 同步率，与文字列之间留足间距
+        Spacer(Modifier.width(16.dp))
+        Box(Modifier.width(72.dp), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                val ringProgress = if (s.todos.isNotEmpty()) {
+                    s.doneTodos.toFloat() / s.todos.size
+                } else if (s.turnDone) {
+                    1f
+                } else {
+                    0f
+                }
+                CompletionRing(
+                    progress = ringProgress,
+                    size = 52.dp,
+                    stroke = 4.dp
                 )
+                Spacer(Modifier.height(4.dp))
+                val syncVisible by animateFloatAsState(
+                    targetValue = if (showSync) 1f else 0f,
+                    animationSpec = tween(500),
+                    label = "syncRate"
+                )
+                if (syncVisible > 0f) {
+                    Text(
+                        "同步率100%",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .scale(0.7f + 0.3f * syncVisible)
+                            .alpha(syncVisible)
+                    )
+                }
             }
         }
     }
