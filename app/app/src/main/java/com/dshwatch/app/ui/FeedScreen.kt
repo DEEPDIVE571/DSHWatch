@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.ExpandLess
@@ -161,12 +160,7 @@ private fun LatestCard(line: FeedLine) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (line.turnEnd) {
-                Icon(
-                    Icons.Filled.Check,
-                    contentDescription = "本轮完成",
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
+                AutoFillCheckRing(size = 20.dp)
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "本轮处理完成",
@@ -268,12 +262,7 @@ private fun HistoryItem(line: FeedLine) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (line.turnEnd) {
-            Icon(
-                Icons.Filled.Check,
-                contentDescription = "本轮完成",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(16.dp)
-            )
+            AutoFillCheckRing(size = 16.dp, stroke = 2.dp)
             Spacer(Modifier.width(6.dp))
             Text(
                 "本轮完成",
