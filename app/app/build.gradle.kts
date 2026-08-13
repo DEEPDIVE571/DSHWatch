@@ -12,8 +12,8 @@ android {
         applicationId = "com.dshwatch.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 24
-        versionName = "1.6.0"
+        versionCode = 25
+        versionName = "1.6.1"
     }
 
     buildTypes {

@@ -44,11 +44,11 @@ class MonitorService : Service() {
                 val text = when (s.phase) {
                     com.dshwatch.app.data.Phase.Connected -> {
                         val running = s.runningSessions.size
-                        val base = "已连接 ${s.serverUrl}"
+                        val base = "外部供电 · ${s.serverUrl}"
                         if (running > 0) "$base · $running 个会话运行中" else base
                     }
                     com.dshwatch.app.data.Phase.Connecting -> "正在连接 ${s.serverUrl}…"
-                    com.dshwatch.app.data.Phase.Disconnected -> s.lastError ?: "未连接"
+                    com.dshwatch.app.data.Phase.Disconnected -> s.lastError ?: "内部供电"
                 }
                 Notifications.updateForeground(this@MonitorService, text)
             }

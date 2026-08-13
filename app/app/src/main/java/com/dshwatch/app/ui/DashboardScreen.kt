@@ -93,8 +93,13 @@ private fun Header(state: MonitorState) {
         Spacer(Modifier.weight(1f))
         when (state.phase) {
             Phase.Connecting -> Text("连接中…", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Phase.Connected -> Text(state.serverUrl.removePrefix("http://").removeSuffix("/"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Phase.Disconnected -> {}
+            Phase.Connected -> Text(
+                "外部供电",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Phase.Disconnected -> Text("内部供电", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     state.lastError?.let {
@@ -218,14 +223,25 @@ private fun FlowchartHeader(s: SessionView, currentTask: Int) {
                 overflow = TextOverflow.Ellipsis
             )
         }
-        // 步骤进度圆环：按已完成步骤顺时针填满，完成时中心显示像素化鲸鱼 logo
+        // 步骤进度圆环：按已完成步骤顺时针填满；全部完成时下方显示"同步率100%"
         if (s.todos.isNotEmpty()) {
             Spacer(Modifier.width(16.dp))
-            CompletionRing(
-                progress = s.doneTodos.toFloat() / s.todos.size,
-                size = 52.dp,
-                stroke = 4.dp
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                CompletionRing(
+                    progress = s.doneTodos.toFloat() / s.todos.size,
+                    size = 52.dp,
+                    stroke = 4.dp
+                )
+                if (s.doneTodos == s.todos.size) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "同步率100%",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
         }
     }
     Spacer(Modifier.height(20.dp))
