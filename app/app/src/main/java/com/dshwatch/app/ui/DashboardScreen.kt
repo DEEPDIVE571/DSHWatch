@@ -91,18 +91,12 @@ private fun Header(state: MonitorState) {
         Spacer(Modifier.width(8.dp))
         Text("DSH Watch", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
-        if (state.phase == Phase.Connecting) {
-            Text("连接中…", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        when (state.phase) {
+            Phase.Connecting -> Text("连接中…", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Phase.Connected -> Text(state.serverUrl.removePrefix("http://").removeSuffix("/"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Phase.Disconnected -> {}
         }
     }
-    Spacer(Modifier.height(4.dp))
-    Text(
-        Magi.status(state.connected, state.phase == Phase.Connecting),
-        style = MaterialTheme.typography.labelMedium,
-        color = if (state.connected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis
-    )
     state.lastError?.let {
         Spacer(Modifier.height(6.dp))
         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
@@ -221,18 +215,6 @@ private fun FlowchartHeader(s: SessionView, currentTask: Int) {
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                Magi.guidance(
-                    if (s.todos.isNotEmpty()) s.doneTodos.toFloat() / s.todos.size else 0f,
-                    s.doneTodos,
-                    s.todos.size
-                ),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.secondary,
-                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }

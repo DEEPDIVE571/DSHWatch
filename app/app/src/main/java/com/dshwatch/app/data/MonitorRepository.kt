@@ -276,7 +276,6 @@ object MonitorRepository {
             currentTask = Prefs(ctx).currentTaskNumber(),
             sessions = seeded
         )
-        pushFeed(null, "MAGI SYSTEM ONLINE — NERV HQ, TOKYO-3", "system")
 
         val frames = Channel<ServerRequest>(Channel.UNLIMITED)
         val muxClosed = Channel<Boolean>(Channel.UNLIMITED)
