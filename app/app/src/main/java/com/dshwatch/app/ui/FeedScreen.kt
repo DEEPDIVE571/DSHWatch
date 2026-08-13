@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -166,17 +167,9 @@ private fun LatestCard(line: FeedLine) {
                     "本轮处理完成",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f)
                 )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    "同步率100%",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(line.at.clockTime(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 Box(
                     Modifier
@@ -191,14 +184,32 @@ private fun LatestCard(line: FeedLine) {
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    "${kindLabel(line.kind)} · ${line.at.clockTime()}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
+            Spacer(Modifier.width(8.dp))
+            FeedTrailing(line)
         }
+    }
+}
+
+/** 右侧固定宽度、右对齐的"标签 + 时间"两行栏（保证所有行对齐）。 */
+@Composable
+private fun FeedTrailing(line: FeedLine) {
+    Column(horizontalAlignment = Alignment.End, modifier = Modifier.width(88.dp)) {
+        Text(
+            if (line.turnEnd) "同步率100%" else kindLabel(line.kind),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (line.turnEnd) FontWeight.Bold else FontWeight.Normal,
+            color = if (line.turnEnd) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            line.at.clockTime(),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
     }
 }
 
@@ -278,12 +289,6 @@ private fun HistoryItem(line: FeedLine) {
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.weight(1f)
             )
-            Text(
-                "同步率100%",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
         } else {
             Box(
                 Modifier
@@ -300,6 +305,6 @@ private fun HistoryItem(line: FeedLine) {
             )
         }
         Spacer(Modifier.width(8.dp))
-        Text(line.at.clockTime(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FeedTrailing(line)
     }
 }
