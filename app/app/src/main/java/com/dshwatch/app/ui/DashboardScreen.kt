@@ -236,15 +236,6 @@ private fun FlowchartHeader(s: SessionView, currentTask: Int) {
                 overflow = TextOverflow.Ellipsis
             )
         }
-        // 步骤进度圆环：按已完成步骤顺时针填满，全绿后显示对勾
-        if (s.todos.isNotEmpty()) {
-            Spacer(Modifier.width(16.dp))
-            CompletionRing(
-                progress = s.doneTodos.toFloat() / s.todos.size,
-                size = 52.dp,
-                stroke = 4.dp
-            )
-        }
     }
     Spacer(Modifier.height(20.dp))
 }
