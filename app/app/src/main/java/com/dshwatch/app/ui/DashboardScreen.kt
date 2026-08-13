@@ -1,5 +1,7 @@
 package com.dshwatch.app.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +34,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,7 +72,12 @@ fun DashboardScreen(state: MonitorState, modifier: Modifier = Modifier) {
         if (primary == null) {
             EmptyState()
         } else {
-            FlowchartHeader(primary, state.currentTask)
+            // 同步率100% 显示条件：本轮已完成（turnDone）或动态流最后一条是本轮完成（重连后仍保持）
+            val lastFeed = state.feed.filter { it.sessionId == primary.sessionId }.lastOrNull()
+            val showSync = primary.turnDone ||
+                lastFeed?.turnEnd == true ||
+                (primary.todos.isNotEmpty() && primary.doneTodos == primary.todos.size)
+            FlowchartHeader(primary, state.currentTask, showSync)
             Flowchart(primary, state.feed)
             BottomInfo(primary)
             if (state.sessions.size > 1) OtherSessions(state, primary)
@@ -186,7 +195,7 @@ private fun QuestionBanner(q: PendingQuestion) {
 // ---------- 流程图 ----------
 
 @Composable
-private fun FlowchartHeader(s: SessionView, currentTask: Int) {
+private fun FlowchartHeader(s: SessionView, currentTask: Int, showSync: Boolean) {
     Spacer(Modifier.height(16.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -223,7 +232,7 @@ private fun FlowchartHeader(s: SessionView, currentTask: Int) {
                 overflow = TextOverflow.Ellipsis
             )
         }
-        // 右侧：步骤进度圆环（有任务清单时显示）+ 本轮完成时的"同步率100%"
+        // 右侧：步骤进度圆环（有任务清单时显示）+ 本轮完成时的"同步率100%"（带缩放淡入动画）
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (s.todos.isNotEmpty()) {
                 CompletionRing(
@@ -233,12 +242,20 @@ private fun FlowchartHeader(s: SessionView, currentTask: Int) {
                 )
                 Spacer(Modifier.height(4.dp))
             }
-            if (s.turnDone || (s.todos.isNotEmpty() && s.doneTodos == s.todos.size)) {
+            val syncVisible by animateFloatAsState(
+                targetValue = if (showSync) 1f else 0f,
+                animationSpec = tween(500),
+                label = "syncRate"
+            )
+            if (syncVisible > 0f) {
                 Text(
                     "同步率100%",
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .scale(0.7f + 0.3f * syncVisible)
+                        .alpha(syncVisible)
                 )
             }
         }
