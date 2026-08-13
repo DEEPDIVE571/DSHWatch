@@ -232,16 +232,21 @@ private fun FlowchartHeader(s: SessionView, currentTask: Int, showSync: Boolean)
                 overflow = TextOverflow.Ellipsis
             )
         }
-        // 右侧：步骤进度圆环（有任务清单时显示）+ 本轮完成时的"同步率100%"（带缩放淡入动画）
+        // 右侧：进度圆环（始终显示）——有任务清单时按步骤填充；无清单时每轮完成从0填满到100%
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            if (s.todos.isNotEmpty()) {
-                CompletionRing(
-                    progress = s.doneTodos.toFloat() / s.todos.size,
-                    size = 52.dp,
-                    stroke = 4.dp
-                )
-                Spacer(Modifier.height(4.dp))
+            val ringProgress = if (s.todos.isNotEmpty()) {
+                s.doneTodos.toFloat() / s.todos.size
+            } else if (s.turnDone) {
+                1f
+            } else {
+                0f
             }
+            CompletionRing(
+                progress = ringProgress,
+                size = 56.dp,
+                stroke = 4.dp
+            )
+            Spacer(Modifier.height(4.dp))
             val syncVisible by animateFloatAsState(
                 targetValue = if (showSync) 1f else 0f,
                 animationSpec = tween(500),
