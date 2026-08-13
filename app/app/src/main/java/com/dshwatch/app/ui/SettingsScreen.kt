@@ -65,6 +65,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     var notifyQuestion by rememberSaveable { mutableStateOf(prefs.notifyQuestion) }
     var notifyJobs by rememberSaveable { mutableStateOf(prefs.notifyJobs) }
     var notifyText by rememberSaveable { mutableStateOf(prefs.notifyText) }
+    var notifyTextSaved by remember { mutableStateOf(false) }
 
     var testing by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf<String?>(null) }
@@ -165,13 +166,29 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = notifyText,
-            onValueChange = { notifyText = it },
+            onValueChange = {
+                notifyText = it
+                notifyTextSaved = false
+            },
             label = { Text("任务完成通知文本") },
             supportingText = { Text("替换默认的「${com.dshwatch.app.data.Prefs.DEFAULT_NOTIFY_TEXT}」，留空恢复默认") },
             minLines = 2,
             maxLines = 3,
             modifier = Modifier.fillMaxWidth()
         )
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = {
+                prefs.notifyText = notifyText
+                notifyTextSaved = true
+            }) {
+                Text("保存通知文本")
+            }
+            if (notifyTextSaved) {
+                Spacer(Modifier.width(10.dp))
+                Text("✓ 已保存", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            }
+        }
 
         Spacer(Modifier.height(16.dp))
         val pm = context.getSystemService(android.content.Context.POWER_SERVICE) as PowerManager
