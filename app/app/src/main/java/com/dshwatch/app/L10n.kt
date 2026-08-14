@@ -50,6 +50,8 @@ object L10n {
         val submit: String
         val cancelQuestion: String
         val inputAnswer: String
+        val previous: String
+        val next: String
         val reject: String
         val allow: String
         // 动态
@@ -149,6 +151,8 @@ object L10n {
         override val submit = "提交"
         override val cancelQuestion = "取消提问"
         override val inputAnswer = "输入回答…"
+        override val previous = "上一页"
+        override val next = "下一页"
         override val reject = "拒絕"
         override val allow = "允許"
         override val latestFeed = "最新动态"
@@ -243,6 +247,8 @@ object L10n {
         override val submit = "Submit"
         override val cancelQuestion = "Dismiss"
         override val inputAnswer = "Type your answer…"
+        override val previous = "Previous"
+        override val next = "Next"
         override val reject = "Reject"
         override val allow = "Allow"
         override val latestFeed = "Latest"

@@ -10,6 +10,7 @@ $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 # 定位工具目录（JDK/SDK/Gradle 等，通常放在项目外的 .tools 目录）
 function Find-Tools {
     foreach ($cand in @(
+        (Join-Path $root "..\..\..\.tools"),
         (Join-Path $root "..\..\.tools"),
         (Join-Path $root "..\.tools"),
         (Join-Path $root ".tools"),

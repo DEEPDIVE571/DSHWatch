@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">DSH Watch</string>
-    <string name="notif_channel_status">监控状态</string>
-    <string name="notif_channel_approval">授权请求</string>
-    <string name="notif_channel_question">提问</string>
-    <string name="notif_channel_events">进度事件</string>
-</resources>
