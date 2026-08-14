@@ -23,15 +23,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.dshwatch.app.L10n
 import com.dshwatch.app.data.FeedLine
 import com.dshwatch.app.data.MonitorRepository
 import com.dshwatch.app.data.MonitorState
@@ -66,12 +72,13 @@ fun DashboardScreen(state: MonitorState, modifier: Modifier = Modifier) {
             .padding(horizontal = 20.dp, vertical = 16.dp)
     ) {
         Header(state)
+        val s = L10n.s
         if (state.approvals.isNotEmpty()) {
-            Text("待授权", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
+            Text(s.pendingApproval, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
             state.approvals.forEach { ApprovalBanner(it) }
         }
         if (state.questions.isNotEmpty()) {
-            Text("待回答", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
+            Text(s.pendingQuestion, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
             state.questions.forEach { QuestionBanner(it) }
         }
         if (primary == null) {
@@ -95,25 +102,54 @@ private fun Header(state: MonitorState) {
         Phase.Connecting -> MaterialTheme.colorScheme.secondary
         Phase.Disconnected -> MaterialTheme.colorScheme.error
     }
+    var showReset by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(10.dp).background(dotColor, CircleShape))
         Spacer(Modifier.width(8.dp))
         Text("DSH Watch", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
         when (state.phase) {
-            Phase.Connecting -> Text("连接中…", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Phase.Connecting -> Text(L10n.s.connecting, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Phase.Connected -> Text(
-                "外部供电",
+                L10n.s.extPower,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
-            Phase.Disconnected -> Text("内部供电", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Phase.Disconnected -> Text(L10n.s.intPower, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        // 概览页对话重置入口
+        Spacer(Modifier.width(8.dp))
+        IconButton(onClick = { showReset = true }) {
+            Icon(
+                Icons.Filled.RestartAlt,
+                contentDescription = L10n.s.reset,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
     state.lastError?.let {
         Spacer(Modifier.height(6.dp))
         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+    }
+    if (showReset) {
+        AlertDialog(
+            onDismissRequest = { showReset = false },
+            title = { Text(L10n.s.resetTitle) },
+            text = { Text(L10n.s.resetBody) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showReset = false
+                        MonitorRepository.resetState()
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) { Text(L10n.s.resetConfirm) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showReset = false }) { Text(L10n.s.cancel) }
+            }
+        )
     }
 }
 
@@ -125,10 +161,10 @@ private fun EmptyState() {
             .padding(top = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("暂无会话", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(L10n.s.emptySessions, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         Text(
-            "连接后，智能体的工作步骤会以流程图形式显示在这里",
+            L10n.s.emptySessionsHint,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -146,10 +182,10 @@ private fun ApprovalBanner(p: PendingApproval) {
             .padding(vertical = 4.dp)
     ) {
         Column(Modifier.padding(14.dp)) {
-            Text("需要授权：${p.toolName}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("${L10n.s.approvalNeeded}${p.toolName}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
             Text(
-                p.reason ?: "智能体请求执行需要授权的操作",
+                p.reason ?: L10n.s.approvalReason,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 3,
@@ -157,9 +193,9 @@ private fun ApprovalBanner(p: PendingApproval) {
             )
             Spacer(Modifier.height(10.dp))
             Row {
-                Button(onClick = { MonitorRepository.approve(p.rpcId, p.approvalId, p.sessionId) }) { Text("允许") }
+                Button(onClick = { MonitorRepository.approve(p.rpcId, p.approvalId, p.sessionId) }) { Text(L10n.s.allow) }
                 Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = { MonitorRepository.reject(p.rpcId, p.approvalId, p.sessionId) }) { Text("拒绝") }
+                OutlinedButton(onClick = { MonitorRepository.reject(p.rpcId, p.approvalId, p.sessionId) }) { Text(L10n.s.reject) }
             }
         }
     }
@@ -168,7 +204,7 @@ private fun ApprovalBanner(p: PendingApproval) {
 @Composable
 private fun QuestionBanner(q: PendingQuestion) {
     var showDialog by remember { mutableStateOf(false) }
-    val question = q.questions.firstOrNull()?.question ?: "需要你的回答"
+    val question = q.questions.firstOrNull()?.question ?: L10n.s.pendingQuestion
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier
@@ -176,14 +212,14 @@ private fun QuestionBanner(q: PendingQuestion) {
             .padding(vertical = 4.dp)
     ) {
         Column(Modifier.padding(14.dp)) {
-            Text("DSH 提问", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(L10n.s.dshQuestion, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
             Text(question, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(10.dp))
             Row {
-                Button(onClick = { showDialog = true }) { Text("回答") }
+                Button(onClick = { showDialog = true }) { Text(L10n.s.answer) }
                 Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = { MonitorRepository.cancelQuestion(q.rpcId) }) { Text("取消") }
+                OutlinedButton(onClick = { MonitorRepository.cancelQuestion(q.rpcId) }) { Text(L10n.s.cancel) }
             }
         }
     }
@@ -201,7 +237,7 @@ private fun FlowchartHeader(s: SessionView, currentTask: Int) {
         // 元信息行（全宽）
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (s.running) {
-                Text("运行中", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Text(L10n.s.running, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(8.dp))
             }
             Text(s.updatedAt.relativeTime(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -221,7 +257,7 @@ private fun FlowchartHeader(s: SessionView, currentTask: Int) {
                 }
                 Spacer(Modifier.width(8.dp))
             }
-            Text("会话 ${s.shortId}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${L10n.s.session} ${s.shortId}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.height(6.dp))
         // 标题行 + 圆环：圆环中轴与标题中轴对齐，不随展开移动
@@ -234,7 +270,7 @@ private fun FlowchartHeader(s: SessionView, currentTask: Int) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    s.goal ?: s.title ?: "工作进度",
+                    s.goal ?: s.title ?: L10n.s.workProgress,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -244,7 +280,7 @@ private fun FlowchartHeader(s: SessionView, currentTask: Int) {
                 Spacer(Modifier.width(6.dp))
                 Icon(
                     if (detailsExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                    contentDescription = "展开详情",
+                    contentDescription = L10n.s.details,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
                 )
@@ -276,13 +312,13 @@ private fun FlowchartHeader(s: SessionView, currentTask: Int) {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 6, overflow = TextOverflow.Ellipsis)
                 }
                 s.cwd?.let {
-                    Text("目录：$it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text("${L10n.s.path}：$it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 s.stats?.let {
                     Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                 }
                 s.lastActivity?.let {
-                    Text("最近：$it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text("${L10n.s.latest}：$it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -312,7 +348,7 @@ private fun stepsOf(s: SessionView, feed: List<FeedLine>): List<FlowStep> {
         .map { it.text }
         .distinct()
         .takeLast(6)
-    if (acts.isEmpty()) return listOf(FlowStep("in_progress", "等待处理中…"))
+    if (acts.isEmpty()) return listOf(FlowStep("in_progress", L10n.s.waiting))
     return acts.mapIndexed { i, t ->
         if (i == acts.size - 1) FlowStep("in_progress", t) else FlowStep("completed", t)
     }
@@ -446,7 +482,7 @@ private fun OtherSessions(state: MonitorState, primary: SessionView) {
             )
             Spacer(Modifier.width(10.dp))
             Text(
-                s.goal ?: s.title ?: "会话 ${s.shortId}",
+                s.goal ?: s.title ?: "${L10n.s.session} ${s.shortId}",
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

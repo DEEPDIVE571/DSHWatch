@@ -68,6 +68,11 @@ class Prefs(context: Context) {
         sp.edit().remove(KEY_TASK_DATE).remove(KEY_TASK_COUNT).apply()
     }
 
+    /** 界面语言：zh / en。 */
+    var lang: String
+        get() = sp.getString(KEY_LANG, "zh") ?: "zh"
+        set(v) = sp.edit().putString(KEY_LANG, if (v == "en") "en" else "zh").apply()
+
     companion object {
         private const val KEY_URL = "serverUrl"
         private const val KEY_TOKEN = "token"
@@ -77,6 +82,7 @@ class Prefs(context: Context) {
         private const val KEY_NOTIFY_QUESTION = "notifyQuestion"
         private const val KEY_NOTIFY_JOBS = "notifyJobs"
         private const val KEY_NOTIFY_TEXT = "notifyText"
+        private const val KEY_LANG = "lang"
         private const val KEY_TASK_DATE = "taskDate"
         private const val KEY_TASK_COUNT = "taskCount"
 

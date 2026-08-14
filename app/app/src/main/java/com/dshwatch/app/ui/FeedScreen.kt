@@ -48,21 +48,22 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.dshwatch.app.L10n
 import com.dshwatch.app.data.FeedLine
 import com.dshwatch.app.data.MonitorState
 
-/** 分类定义：标题、图标、匹配的 kind。 */
-private class FeedGroup(val title: String, val icon: ImageVector, val kind: String)
+/** 分类定义：kind、图标。 */
+private class FeedGroup(val kind: String, val icon: ImageVector)
 
 private val GROUPS = listOf(
-    FeedGroup("报错", Icons.Filled.ErrorOutline, "error"),
-    FeedGroup("消息", Icons.Filled.Message, "message"),
-    FeedGroup("工具调用", Icons.Filled.Build, "tool"),
-    FeedGroup("事件", Icons.Filled.Event, "event"),
-    FeedGroup("任务", Icons.Filled.CheckCircle, "todo"),
-    FeedGroup("授权", Icons.Filled.Notifications, "approval"),
-    FeedGroup("提问", Icons.Filled.QuestionAnswer, "question"),
-    FeedGroup("系统", Icons.Filled.Info, "system")
+    FeedGroup("error", Icons.Filled.ErrorOutline),
+    FeedGroup("message", Icons.Filled.Message),
+    FeedGroup("tool", Icons.Filled.Build),
+    FeedGroup("event", Icons.Filled.Event),
+    FeedGroup("todo", Icons.Filled.CheckCircle),
+    FeedGroup("approval", Icons.Filled.Notifications),
+    FeedGroup("question", Icons.Filled.QuestionAnswer),
+    FeedGroup("system", Icons.Filled.Info)
 )
 
 @Composable
@@ -79,14 +80,26 @@ private fun kindColor(kind: String): Color = when (kind) {
 }
 
 private fun kindLabel(kind: String): String = when (kind) {
-    "error" -> "报错"
-    "approval" -> "授权"
-    "question" -> "提问"
-    "tool" -> "工具"
-    "message" -> "消息"
-    "todo" -> "任务"
-    "system" -> "系统"
-    else -> "事件"
+    "error" -> L10n.s.groupError
+    "approval" -> L10n.s.groupApproval
+    "question" -> L10n.s.groupQuestion
+    "tool" -> L10n.s.groupTool
+    "message" -> L10n.s.groupMessage
+    "todo" -> L10n.s.groupTask
+    "system" -> L10n.s.groupSystem
+    else -> L10n.s.groupEvent
+}
+
+/** 分类显示名（分组标题用）。 */
+private fun groupTitle(kind: String): String = when (kind) {
+    "error" -> L10n.s.groupError
+    "message" -> L10n.s.groupMessage
+    "tool" -> L10n.s.groupTool
+    "event" -> L10n.s.groupEvent
+    "todo" -> L10n.s.groupTask
+    "approval" -> L10n.s.groupApproval
+    "question" -> L10n.s.groupQuestion
+    else -> L10n.s.groupSystem
 }
 
 @Composable
@@ -97,9 +110,9 @@ fun FeedScreen(state: MonitorState, modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("暂无动态", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(L10n.s.emptySessions, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                "连接后，会话事件（工具调用、消息、任务更新、授权请求）会实时显示在这里",
+                L10n.s.emptySessionsHint,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp)
@@ -117,7 +130,7 @@ fun FeedScreen(state: MonitorState, modifier: Modifier = Modifier) {
         contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)
     ) {
         item {
-            Text("最新动态", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(L10n.s.latestFeed, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Spacer(Modifier.size(8.dp))
         }
         itemsIndexed(latest, key = { i, _ -> "latest-$i" }) { _, line ->
@@ -129,9 +142,9 @@ fun FeedScreen(state: MonitorState, modifier: Modifier = Modifier) {
             Spacer(Modifier.size(16.dp))
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
             Spacer(Modifier.size(16.dp))
-            Text("历史动态", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(L10n.s.historyFeed, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
-                "按类型分组，点击分组展开查看",
+                L10n.s.feedHint,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -168,7 +181,7 @@ private fun LatestCard(line: FeedLine) {
                 AutoFillCheckRing(size = 20.dp)
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "本轮处理完成",
+                    L10n.s.roundComplete,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
@@ -200,7 +213,7 @@ private fun LatestCard(line: FeedLine) {
 private fun FeedTrailing(line: FeedLine) {
     Column(horizontalAlignment = Alignment.End, modifier = Modifier.width(88.dp)) {
         Text(
-            if (line.turnEnd) "同步率100%" else kindLabel(line.kind),
+            if (line.turnEnd) L10n.s.syncRate else kindLabel(line.kind),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = if (line.turnEnd) FontWeight.Bold else FontWeight.Normal,
             color = if (line.turnEnd) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -221,6 +234,7 @@ private fun FeedTrailing(line: FeedLine) {
 @Composable
 private fun HistoryGroup(group: FeedGroup, items: List<FeedLine>) {
     var expanded by remember(group.kind) { mutableStateOf(false) }
+    val title = groupTitle(group.kind)
     Column(Modifier.padding(bottom = 8.dp)) {
         Row(
             Modifier
@@ -233,12 +247,12 @@ private fun HistoryGroup(group: FeedGroup, items: List<FeedLine>) {
         ) {
             Icon(
                 group.icon,
-                contentDescription = group.title,
+                contentDescription = title,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp)
             )
             Spacer(Modifier.width(10.dp))
-            Text(group.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(8.dp))
             Surface(
                 shape = RoundedCornerShape(10.dp),
@@ -287,7 +301,7 @@ private fun HistoryItem(line: FeedLine) {
             AutoFillCheckRing(size = 16.dp, stroke = 2.dp)
             Spacer(Modifier.width(6.dp))
             Text(
-                "本轮完成",
+                L10n.s.roundComplete,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,

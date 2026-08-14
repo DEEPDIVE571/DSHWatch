@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.dshwatch.app.L10n
 import com.dshwatch.app.data.MonitorRepository
 import com.dshwatch.app.data.PendingQuestion
 import com.dshwatch.app.data.QuestionItem
@@ -46,7 +47,7 @@ fun AnswerDialog(q: PendingQuestion, onDismiss: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("回答 DSH 提问") },
+        title = { Text(L10n.s.dshQuestion) },
         text = {
             Column(
                 Modifier
@@ -65,7 +66,7 @@ fun AnswerDialog(q: PendingQuestion, onDismiss: () -> Unit) {
                     MonitorRepository.cancelQuestion(q.rpcId)
                     onDismiss()
                 }) {
-                    Text("取消提问")
+                    Text(L10n.s.cancelQuestion)
                 }
                 Spacer(Modifier.width(8.dp))
                 TextButton(onClick = {
@@ -77,7 +78,7 @@ fun AnswerDialog(q: PendingQuestion, onDismiss: () -> Unit) {
                     MonitorRepository.answerQuestion(q.rpcId, q.sessionId, answers)
                     onDismiss()
                 }) {
-                    Text("提交回答")
+                    Text(L10n.s.submit)
                 }
             }
         }
@@ -99,7 +100,7 @@ private fun QuestionBlock(question: QuestionItem, selected: MutableState<Set<Str
             OutlinedTextField(
                 value = custom.value,
                 onValueChange = { custom.value = it },
-                placeholder = { Text("输入回答…") },
+                placeholder = { Text(L10n.s.inputAnswer) },
                 modifier = Modifier.fillMaxWidth()
             )
         } else {

@@ -23,17 +23,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.dshwatch.app.L10n
 import com.dshwatch.app.data.MonitorRepository
 
-private enum class Tab(val label: String, val icon: ImageVector) {
-    Dashboard("概览", Icons.Filled.Dashboard),
-    Feed("动态", Icons.Filled.List),
-    Settings("设置", Icons.Filled.Settings)
+private enum class Tab(val icon: ImageVector) {
+    Dashboard(Icons.Filled.Dashboard),
+    Feed(Icons.Filled.List),
+    Settings(Icons.Filled.Settings)
 }
 
 @Composable
 fun MainScreen() {
     val state by MonitorRepository.state.collectAsState()
+    val s = L10n.s
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val tabs = Tab.entries
 
@@ -49,7 +51,7 @@ fun MainScreen() {
                             color = androidx.compose.material3.MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     } else {
-                        Icon(Icons.Filled.Refresh, contentDescription = "刷新")
+                        Icon(Icons.Filled.Refresh, contentDescription = s.tabOverview)
                     }
                 }
             }
@@ -60,8 +62,16 @@ fun MainScreen() {
                     NavigationBarItem(
                         selected = tab == index,
                         onClick = { tab = index },
-                        icon = { Icon(t.icon, contentDescription = t.label) },
-                        label = { Text(t.label) }
+                        icon = { Icon(t.icon, contentDescription = null) },
+                        label = {
+                            Text(
+                                when (t) {
+                                    Tab.Dashboard -> s.tabOverview
+                                    Tab.Feed -> s.tabFeed
+                                    Tab.Settings -> s.tabSettings
+                                }
+                            )
+                        }
                     )
                 }
             }

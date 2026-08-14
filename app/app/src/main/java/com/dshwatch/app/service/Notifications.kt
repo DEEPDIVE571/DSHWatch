@@ -9,6 +9,7 @@ import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.dshwatch.app.L10n
 import com.dshwatch.app.R
 import com.dshwatch.app.data.PendingApproval
 import com.dshwatch.app.data.PendingQuestion
@@ -75,10 +76,10 @@ object Notifications {
 
     /** 授权请求通知：高优先级 + 允许/拒绝动作按钮。 */
     fun postApproval(context: Context, p: PendingApproval) {
-        val reason = p.reason ?: "智能体请求执行需要授权的操作"
+        val reason = p.reason ?: L10n.s.approvalReason
         val base = NotificationCompat.Builder(context, CH_APPROVAL)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("需要授权：${p.toolName}")
+            .setContentTitle("${L10n.s.notifApprovalTitle}${p.toolName}")
             .setContentText(reason)
             .setStyle(NotificationCompat.BigTextStyle().bigText(reason))
             .setContentIntent(openAppIntent(context))
@@ -122,7 +123,7 @@ object Notifications {
         val question = q.questions.firstOrNull()?.question ?: "需要你的回答"
         val base = NotificationCompat.Builder(context, CH_QUESTION)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("DSH Watch：需要回答")
+            .setContentTitle(L10n.s.notifQuestionTitle)
             .setContentText(question)
             .setStyle(NotificationCompat.BigTextStyle().bigText(question))
             .setContentIntent(openAppIntent(context))
@@ -147,7 +148,7 @@ object Notifications {
      * 同一天多轮用 TaskNNN 编号区分，编号进标题，每条通知单独一条。
      */
     fun postTurnDone(context: Context, taskNumber: Int, text: String) {
-        val title = "任务完成 · Task%03d".format(taskNumber)
+        val title = "${L10n.s.notifTaskTitle} · Task%03d".format(taskNumber)
         val notif = NotificationCompat.Builder(context, CH_EVENTS)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(title)

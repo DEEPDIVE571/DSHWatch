@@ -23,6 +23,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -44,6 +45,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.dshwatch.app.L10n
 import com.dshwatch.app.data.DshClient
 import com.dshwatch.app.data.MonitorRepository
 import com.dshwatch.app.data.Prefs
@@ -77,13 +79,30 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
-        Text("连接设置", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(L10n.s.language, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            FilterChip(
+                selected = L10n.lang == "zh",
+                onClick = { prefs.lang = "zh"; L10n.setLanguage("zh") },
+                label = { Text(L10n.s.zhLang) }
+            )
+            Spacer(Modifier.width(8.dp))
+            FilterChip(
+                selected = L10n.lang == "en",
+                onClick = { prefs.lang = "en"; L10n.setLanguage("en") },
+                label = { Text(L10n.s.enLang) }
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+
+        Text(L10n.s.connection, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
 
         OutlinedTextField(
             value = serverUrl,
             onValueChange = { serverUrl = it },
-            label = { Text("服务器地址") },
+            label = { Text(L10n.s.serverUrl) },
             placeholder = { Text("http://192.168.1.100:3081") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
@@ -98,7 +117,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         OutlinedTextField(
             value = token,
             onValueChange = { token = it },
-            label = { Text("访问令牌 (X-Dsh-Lan-Token)") },
+            label = { Text(L10n.s.token) },
             singleLine = true,
             visualTransformation = if (showToken) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -107,7 +126,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(checked = showToken, onCheckedChange = { showToken = it })
             Spacer(Modifier.width(8.dp))
-            Text("显示令牌", style = MaterialTheme.typography.bodySmall)
+            Text(L10n.s.showToken, style = MaterialTheme.typography.bodySmall)
         }
 
         Spacer(Modifier.height(12.dp))
@@ -120,9 +139,9 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     val d = c.unary("host.describe")
                     testResult = if (d != null) {
                         val model = d.optString("model").ifEmpty { "未知模型" }
-                        "连接成功 · DSH ${d.optString("version")} · $model"
+                        "${L10n.s.testOk} · DSH ${d.optString("version")} · $model"
                     } else {
-                        "连接失败：请检查地址、桥接器与令牌"
+                        L10n.s.testFail
                     }
                     testing = false
                 }
@@ -131,7 +150,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     CircularProgressIndicator(Modifier.width(18.dp).height(18.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(8.dp))
                 }
-                Text("测试连接")
+                Text(L10n.s.testConnection)
             }
             Spacer(Modifier.width(8.dp))
             Button(onClick = {
@@ -145,7 +164,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 prefs.notifyText = notifyText
                 MonitorRepository.reconnect(prefs.serverUrl, prefs.token)
             }) {
-                Text("保存并重连")
+                Text(L10n.s.saveReconnect)
             }
         }
         testResult?.let {
@@ -156,11 +175,11 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         Spacer(Modifier.height(16.dp))
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(12.dp)) {
-                SettingSwitch("后台监控", "保持前台服务连接，接收授权与进度通知", monitoring) { monitoring = it }
-                SettingSwitch("开机自启动", "重启手机后自动开始监控（部分厂商需额外授权）", autostart) { autostart = it }
-                SettingSwitch("授权通知", "需要新一轮授权时推送高优先级通知", notifyApproval) { notifyApproval = it }
-                SettingSwitch("提问通知", "智能体提问时推送通知", notifyQuestion) { notifyQuestion = it }
-                SettingSwitch("任务完成通知", "每轮处理完成时推送 TaskNNN 通知", notifyJobs) { notifyJobs = it }
+                SettingSwitch(L10n.s.monitoring, L10n.s.monitoringDesc, monitoring) { monitoring = it }
+                SettingSwitch(L10n.s.autostart, L10n.s.autostartDesc, autostart) { autostart = it }
+                SettingSwitch(L10n.s.notifApproval, L10n.s.notifApprovalDesc, notifyApproval) { notifyApproval = it }
+                SettingSwitch(L10n.s.notifQuestion, L10n.s.notifQuestionDesc, notifyQuestion) { notifyQuestion = it }
+                SettingSwitch(L10n.s.notifTask, L10n.s.notifTaskDesc, notifyJobs) { notifyJobs = it }
             }
         }
 
@@ -171,8 +190,8 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 notifyText = it
                 notifyTextSaved = false
             },
-            label = { Text("任务完成通知文本") },
-            supportingText = { Text("替换默认的「${com.dshwatch.app.data.Prefs.DEFAULT_NOTIFY_TEXT}」，留空恢复默认") },
+            label = { Text(L10n.s.notifyTextLabel) },
+            supportingText = { Text(L10n.s.notifyTextHint) },
             minLines = 2,
             maxLines = 3,
             modifier = Modifier.fillMaxWidth()
@@ -183,11 +202,11 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 prefs.notifyText = notifyText
                 notifyTextSaved = true
             }) {
-                Text("保存通知文本")
+                Text(L10n.s.saveNotifyText)
             }
             if (notifyTextSaved) {
                 Spacer(Modifier.width(10.dp))
-                Text("✓ 已保存", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                Text(L10n.s.saved, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
         }
 
@@ -206,7 +225,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(if (ignoringBattery) "电池优化：已豁免" else "请求忽略电池优化（提升后台存活率）")
+            Text(if (ignoringBattery) L10n.s.batteryExempt else L10n.s.battery)
         }
         Text(
             "说明：Android 会按内存压力回收后台应用。本应用使用前台服务 + 常驻通知对抗回收；" +
@@ -233,14 +252,14 @@ private fun ResetStateButton() {
         modifier = Modifier.fillMaxWidth(),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
     ) {
-        Text("重置状态与概览")
+        Text(L10n.s.resetOverview)
     }
     if (showConfirm) {
         AlertDialog(
             onDismissRequest = { showConfirm = false },
-            title = { Text("重置状态与概览？") },
+            title = { Text(L10n.s.resetTitle) },
             text = {
-                Text("将清除当前会话列表、动态记录和当日任务计数（Task 编号回到 001），然后重新拉取数据。连接配置不受影响。")
+                Text(L10n.s.resetBody)
             },
             confirmButton = {
                 TextButton(
@@ -250,11 +269,11 @@ private fun ResetStateButton() {
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("确认重置")
+                    Text(L10n.s.resetConfirm)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showConfirm = false }) { Text("取消") }
+                TextButton(onClick = { showConfirm = false }) { Text(L10n.s.cancel) }
             }
         )
     }
@@ -270,7 +289,7 @@ private fun AboutCard(context: android.content.Context) {
     }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(14.dp)) {
-            Text("About", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(L10n.s.about, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
             Text("DSH Watch v$version", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))

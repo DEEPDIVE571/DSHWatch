@@ -1,6 +1,7 @@
 package com.dshwatch.app.data
 
 import android.content.Context
+import com.dshwatch.app.L10n
 import com.dshwatch.app.service.Notifications
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -371,7 +372,7 @@ object MonitorRepository {
             is QuestionRequested -> handleQuestionRequested(ctx, frame)
             is QuestionResolved -> handleQuestionResolved(ctx, frame)
             is SessionProjection -> handleProjection(ctx, frame)
-            is StreamError -> pushFeed(frame.sessionId, "流错误: ${frame.message}", "error")
+            is StreamError -> pushFeed(frame.sessionId, "${L10n.s.evStreamError}${frame.message}", "error")
             is HostSessionAdded -> handleSessionAdded(frame)
             is HostSessionRemoved -> {
                 _state.value = _state.value.copy(sessions = _state.value.sessions - frame.sessionId)
@@ -382,7 +383,7 @@ object MonitorRepository {
                     sessions = _state.value.sessions + (frame.sessionId to s.copy(running = frame.running))
                 )
             }
-            is HostAgentError -> pushFeed(frame.sessionId, "智能体错误: ${frame.message}", "error")
+            is HostAgentError -> pushFeed(frame.sessionId, "${L10n.s.evAgentError}${frame.message}", "error")
         }
     }
 
@@ -463,28 +464,28 @@ object MonitorRepository {
     private fun handleApprovalRequested(ctx: Context, f: ApprovalRequested) {
         val pending = PendingApproval(f.rpcId, f.sessionId, f.approvalId, f.toolName, f.reason, System.currentTimeMillis())
         _state.value = _state.value.copy(approvals = _state.value.approvals.filter { it.approvalId != f.approvalId } + pending)
-        pushFeed(f.sessionId, "需要授权: ${f.toolName}${f.reason?.let { " — $it" } ?: ""}", "approval")
+        pushFeed(f.sessionId, "${L10n.s.evApprovalNeeded}${f.toolName}${f.reason?.let { " — $it" } ?: ""}", "approval")
         if (Prefs(ctx).notifyApproval) Notifications.postApproval(ctx, pending)
     }
 
     private fun handleApprovalResolved(ctx: Context, f: ApprovalResolved) {
         _state.value = _state.value.copy(approvals = _state.value.approvals.filter { it.approvalId != f.approvalId })
         Notifications.cancelApproval(ctx, f.approvalId)
-        pushFeed(f.sessionId, "授权已处理: ${f.outcome}", "approval")
+        pushFeed(f.sessionId, "${L10n.s.evApprovalOutcome}${f.outcome}", "approval")
     }
 
     private fun handleQuestionRequested(ctx: Context, f: QuestionRequested) {
         val pending = PendingQuestion(f.rpcId, f.sessionId, f.questions, System.currentTimeMillis())
         _state.value = _state.value.copy(questions = _state.value.questions.filter { it.rpcId != f.rpcId } + pending)
         val summary = f.questions.firstOrNull()?.question ?: "需要你的回答"
-        pushFeed(f.sessionId, "提问: $summary", "question")
+        pushFeed(f.sessionId, "${L10n.s.evQuestion}$summary", "question")
         if (Prefs(ctx).notifyQuestion) Notifications.postQuestion(ctx, pending)
     }
 
     private fun handleQuestionResolved(ctx: Context, f: QuestionResolved) {
         _state.value = _state.value.copy(questions = _state.value.questions.filter { it.rpcId != f.questionRpcId })
         Notifications.cancelQuestion(ctx, f.questionRpcId)
-        pushFeed(f.sessionId, "提问已处理: ${f.outcome}", "question")
+        pushFeed(f.sessionId, "${L10n.s.evQuestion}${f.outcome}", "question")
     }
 
     private fun handleProjection(ctx: Context, f: SessionProjection) {
@@ -533,24 +534,24 @@ object MonitorRepository {
     private fun describeEvent(e: SessionEventData): String? {
         val d = e.data
         return when (e.type) {
-            "turn/start" -> "开始一轮处理"
-            "turn/end" -> "本轮处理完成"
+            "turn/start" -> L10n.s.evTurnStart
+            "turn/end" -> L10n.s.evTurnEnd
             "tool/call" -> {
                 val name = d?.optString("name") ?: "?"
-                "调用工具 $name"
+                "${L10n.s.evToolCall}$name"
             }
             "tool/result" -> {
                 val isErr = d?.optJSONObject("message")
                     ?.optJSONArray("content")
                     ?.optJSONObject(0)
                     ?.optBoolean("isError") == true
-                if (isErr) "工具调用报错" else "工具返回结果"
+                if (isErr) L10n.s.evToolError else L10n.s.evToolResult
             }
-            "todo/write" -> "更新任务清单"
-            "approval/asked" -> "等待授权: ${d?.optString("toolName") ?: "?"}"
-            "approval/decided" -> "授权结果: ${d?.optString("outcome") ?: "?"}"
+            "todo/write" -> L10n.s.evTodoUpdate
+            "approval/asked" -> "${L10n.s.evAwaitApproval}${d?.optString("toolName") ?: "?"}"
+            "approval/decided" -> "${L10n.s.evApprovalOutcome}${d?.optString("outcome") ?: "?"}"
             "message" -> messageSnippet(d)
-            "user/message" -> "收到用户消息"
+            "user/message" -> L10n.s.evUserMessage
             else -> null
         }
     }
@@ -574,7 +575,7 @@ object MonitorRepository {
             }
         }
         val text = sb.toString().replace('\n', ' ').trim()
-        return if (text.isNotEmpty()) "消息: ${text.take(120)}" else null
+        return if (text.isNotEmpty()) "${L10n.s.evMessage}${text.take(120)}" else null
     }
 
     private fun pushFeed(sessionId: String?, text: String, kind: String, turnEnd: Boolean = false) {
