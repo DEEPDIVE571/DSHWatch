@@ -27,22 +27,42 @@ object Notifications {
 
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        // 渠道参数（重要性/锁屏可见性/声音）创建后不可修改：升级时删除旧渠道重建一次
+        val sp = context.getSharedPreferences("dshwatch", Context.MODE_PRIVATE)
+        if (sp.getInt("channelVersion", 0) < 2) {
+            try {
+                nm.deleteNotificationChannel(CH_STATUS)
+                nm.deleteNotificationChannel(CH_APPROVAL)
+                nm.deleteNotificationChannel(CH_QUESTION)
+                nm.deleteNotificationChannel(CH_EVENTS)
+            } catch (_: Exception) {}
+            sp.edit().putInt("channelVersion", 2).apply()
+        }
         nm.createNotificationChannel(
             NotificationChannel(CH_STATUS, context.getString(R.string.notif_channel_status), NotificationManager.IMPORTANCE_LOW)
         )
         nm.createNotificationChannel(
             NotificationChannel(CH_APPROVAL, context.getString(R.string.notif_channel_approval), NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "智能体请求授权（允许/拒绝操作）"
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 300, 200, 300)
             }
         )
         nm.createNotificationChannel(
             NotificationChannel(CH_QUESTION, context.getString(R.string.notif_channel_question), NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "智能体向你提问"
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 300, 200, 300)
             }
         )
         nm.createNotificationChannel(
-            NotificationChannel(CH_EVENTS, context.getString(R.string.notif_channel_events), NotificationManager.IMPORTANCE_DEFAULT).apply {
+            NotificationChannel(CH_EVENTS, context.getString(R.string.notif_channel_events), NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "后台任务完成/失败等进度事件"
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 300, 200, 300)
             }
         )
     }
@@ -85,13 +105,22 @@ object Notifications {
             .setContentIntent(openAppIntent(context))
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_VIBRATE)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setFullScreenIntent(openAppIntent(context), true)
             .setAutoCancel(false)
             .setOnlyAlertOnce(false)
 
+        // 懒人模式：倒计时后自动授权（在通知里提示）
+        if (p.autoApproveAt != null) {
+            val seconds = ((p.autoApproveAt - System.currentTimeMillis()) / 1000).coerceAtLeast(0)
+            base.setSubText("${seconds}${L10n.s.autoApproveCountdown}")
+        }
+
         val approvePi = actionIntent(context, "approve", p, 100 + p.approvalId.hashCode() % 10000)
         val rejectPi = actionIntent(context, "reject", p, 200 + p.approvalId.hashCode() % 10000)
-        base.addAction(0, "允许", approvePi)
-        base.addAction(0, "拒绝", rejectPi)
+        base.addAction(0, L10n.s.allow, approvePi)
+        base.addAction(0, L10n.s.reject, rejectPi)
 
         try {
             NotificationManagerCompat.from(context).notify(approvalId(p.approvalId), base.build())
@@ -153,6 +182,9 @@ object Notifications {
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(title)
             .setContentText(text)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_VIBRATE)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
             .build()
         try {
@@ -175,7 +207,9 @@ object Notifications {
             .setStyle(NotificationCompat.BigTextStyle().bigText(label))
             .setContentIntent(openAppIntent(context))
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_VIBRATE)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
             .build()
         try {

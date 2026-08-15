@@ -67,8 +67,10 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     var notifyApproval by rememberSaveable { mutableStateOf(prefs.notifyApproval) }
     var notifyQuestion by rememberSaveable { mutableStateOf(prefs.notifyQuestion) }
     var notifyJobs by rememberSaveable { mutableStateOf(prefs.notifyJobs) }
+    var autoApprove by rememberSaveable { mutableStateOf(prefs.autoApprove) }
     var notifyText by rememberSaveable { mutableStateOf(prefs.notifyText) }
     var notifyTextSaved by remember { mutableStateOf(false) }
+    var showLazyConfirm by remember { mutableStateOf(false) }
 
     var testing by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf<String?>(null) }
@@ -161,6 +163,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 prefs.notifyApproval = notifyApproval
                 prefs.notifyQuestion = notifyQuestion
                 prefs.notifyJobs = notifyJobs
+                prefs.autoApprove = autoApprove
                 prefs.notifyText = notifyText
                 MonitorRepository.reconnect(prefs.serverUrl, prefs.token)
             }) {
@@ -180,7 +183,38 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 SettingSwitch(L10n.s.notifApproval, L10n.s.notifApprovalDesc, notifyApproval) { notifyApproval = it }
                 SettingSwitch(L10n.s.notifQuestion, L10n.s.notifQuestionDesc, notifyQuestion) { notifyQuestion = it }
                 SettingSwitch(L10n.s.notifTask, L10n.s.notifTaskDesc, notifyJobs) { notifyJobs = it }
+                LazyModeSwitch(
+                    checked = autoApprove,
+                    onRequestEnable = { showLazyConfirm = true },
+                    onDisable = {
+                        autoApprove = false
+                        prefs.autoApprove = false
+                    }
+                )
             }
+        }
+
+        if (showLazyConfirm) {
+            AlertDialog(
+                onDismissRequest = { showLazyConfirm = false },
+                title = { Text(L10n.s.lazyModeConfirmTitle) },
+                text = { Text(L10n.s.lazyModeConfirmBody) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showLazyConfirm = false
+                            autoApprove = true
+                            prefs.autoApprove = true
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    ) {
+                        Text(L10n.s.confirmEnable)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showLazyConfirm = false }) { Text(L10n.s.cancel) }
+                }
+            )
         }
 
         Spacer(Modifier.height(12.dp))
@@ -328,6 +362,33 @@ private fun SettingSwitch(title: String, desc: String, checked: Boolean, onChang
             Text(desc, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+/** 懒人模式开关：标题红色（危险）、结尾「？？？」；开启时二次确认。 */
+@Composable
+private fun LazyModeSwitch(checked: Boolean, onRequestEnable: () -> Unit, onDisable: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                L10n.s.lazyMode,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                fontWeight = FontWeight.Bold
+            )
+            Text(L10n.s.lazyModeDesc, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = { newValue ->
+                if (newValue) onRequestEnable() else onDisable()
+            }
+        )
     }
 }
 

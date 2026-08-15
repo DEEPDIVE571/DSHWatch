@@ -28,7 +28,9 @@ data class PendingApproval(
     val approvalId: String,
     val toolName: String,
     val reason: String?,
-    val at: Long
+    val at: Long,
+    /** 懒人模式下的自动授权时间点（毫秒）；null 表示需人工确认。 */
+    val autoApproveAt: Long? = null
 )
 
 data class PendingQuestion(
@@ -81,10 +83,25 @@ data class MonitorState(
     val approvals: List<PendingApproval> = emptyList(),
     val questions: List<PendingQuestion> = emptyList(),
     val feed: List<FeedLine> = emptyList(),
+    /** 用户聚焦查看的会话 id；null 表示尚未手动选择。 */
+    val selectedSessionId: String? = null,
 ) {
     val connected: Boolean get() = phase == Phase.Connected
     val runningSessions: List<SessionView> get() = sessions.values.filter { it.running }.sortedByDescending { it.updatedAt }
     val allSessions: List<SessionView> get() = sessions.values.sortedByDescending { it.updatedAt }
+
+    /** 顶层主会话（无父会话），即顶层对话。 */
+    val mainSessions: List<SessionView> get() = sessions.values.filter { it.parentSessionId == null }.sortedByDescending { it.updatedAt }
+
+    /** 指定主会话下的子代理会话。 */
+    fun childrenOf(sessionId: String): List<SessionView> =
+        sessions.values.filter { it.parentSessionId == sessionId }.sortedByDescending { it.updatedAt }
+
+    /** 当前选中会话；未选中或已消失时回退到稳定默认（运行中的主会话优先，多者按 sessionId 确定性排序，避免来回跳）。 */
+    val selectedSession: SessionView?
+        get() = selectedSessionId?.let { sessions[it] }
+            ?: mainSessions.sortedWith(compareByDescending<SessionView> { it.running }.thenBy { it.sessionId }).firstOrNull()
+            ?: allSessions.sortedBy { it.sessionId }.firstOrNull()
 }
 
 /**
@@ -92,6 +109,24 @@ data class MonitorState(
  * 更新 UI 状态并触发系统通知。单例，进程内共享。
  */
 object MonitorRepository {
+
+    /** 懒人模式自动授权的倒计时（毫秒）。 */
+    private const val AUTO_APPROVE_DELAY_MS = 5000L
+
+    /** App 是否在前台（后台切轻量模式：只处理授权/提问/任务完成等关键帧）。 */
+    @Volatile
+    private var appInForeground = true
+
+    /** App 进入前台：恢复全量处理并立即刷新数据。 */
+    fun onAppForeground() {
+        appInForeground = true
+        if (_state.value.phase == Phase.Connected) refresh()
+    }
+
+    /** App 退到后台：切轻量模式，其他数据等进 App 再刷新。 */
+    fun onAppBackground() {
+        appInForeground = false
+    }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val _state = MutableStateFlow(MonitorState())
@@ -279,6 +314,7 @@ object MonitorRepository {
             currentTask = Prefs(ctx).currentTaskNumber(),
             sessions = seeded
         )
+        ensureSelected()
 
         val frames = Channel<ServerRequest>(Channel.UNLIMITED)
         val muxClosed = Channel<Boolean>(Channel.UNLIMITED)
@@ -376,6 +412,7 @@ object MonitorRepository {
             is HostSessionAdded -> handleSessionAdded(frame)
             is HostSessionRemoved -> {
                 _state.value = _state.value.copy(sessions = _state.value.sessions - frame.sessionId)
+                ensureSelected()
             }
             is HostSessionStatus -> {
                 val s = _state.value.sessions[frame.sessionId]
@@ -391,6 +428,15 @@ object MonitorRepository {
 
     private fun handleSessionEvent(ctx: Context, f: SessionEvent) {
         val e = f.event
+        // 后台轻量模式：只保留「任务完成」通知通道，其余数据进 App 后刷新
+        if (!appInForeground) {
+            if (e.type == "turn/end" && Prefs(ctx).notifyJobs) {
+                val n = Prefs(ctx).nextTaskNumber()
+                _state.value = _state.value.copy(currentTask = n)
+                Notifications.postTurnDone(ctx, n, Prefs(ctx).notifyText)
+            }
+            return
+        }
         val s = _state.value.sessions[f.sessionId]
         val text = describeEvent(e)
         var kind = kindOf(e.type)
@@ -462,10 +508,29 @@ object MonitorRepository {
     }
 
     private fun handleApprovalRequested(ctx: Context, f: ApprovalRequested) {
-        val pending = PendingApproval(f.rpcId, f.sessionId, f.approvalId, f.toolName, f.reason, System.currentTimeMillis())
+        val autoApprove = Prefs(ctx).autoApprove
+        val autoAt = if (autoApprove) System.currentTimeMillis() + AUTO_APPROVE_DELAY_MS else null
+        val pending = PendingApproval(f.rpcId, f.sessionId, f.approvalId, f.toolName, f.reason, System.currentTimeMillis(), autoAt)
         _state.value = _state.value.copy(approvals = _state.value.approvals.filter { it.approvalId != f.approvalId } + pending)
         pushFeed(f.sessionId, "${L10n.s.evApprovalNeeded}${f.toolName}${f.reason?.let { " — $it" } ?: ""}", "approval")
         if (Prefs(ctx).notifyApproval) Notifications.postApproval(ctx, pending)
+
+        // 懒人模式：5s 倒计时后自动授权（期间仍可手动允许/拒绝）
+        if (autoApprove) {
+            scope.launch {
+                delay(AUTO_APPROVE_DELAY_MS)
+                autoApproveIfPending(f)
+            }
+        }
+    }
+
+    /** 懒人模式：若该授权仍处于待处理状态，则自动批准。 */
+    private fun autoApproveIfPending(f: ApprovalRequested) {
+        val stillPending = _state.value.approvals.any { it.approvalId == f.approvalId }
+        if (stillPending) {
+            approve(f.rpcId, f.approvalId, f.sessionId)
+            pushFeed(f.sessionId, "${L10n.s.evAutoApproved}${f.toolName}", "approval")
+        }
     }
 
     private fun handleApprovalResolved(ctx: Context, f: ApprovalResolved) {
@@ -489,6 +554,7 @@ object MonitorRepository {
     }
 
     private fun handleProjection(ctx: Context, f: SessionProjection) {
+        if (!appInForeground) return
         val s = _state.value.sessions[f.sessionId] ?: return
         val updated = when (f.key) {
             "title" -> s.copy(title = (f.value as? String)?.takeIf { it.isNotBlank() })
@@ -506,6 +572,17 @@ object MonitorRepository {
         }
     }
 
+    /** 若当前没有有效选中，自动选一个稳定默认（运行中的主会话优先，多者按 sessionId 排序），保证概览聚焦不来回跳。 */
+    private fun ensureSelected() {
+        val st = _state.value
+        if (st.selectedSessionId != null && st.sessions.containsKey(st.selectedSessionId)) return
+        val best = st.mainSessions.sortedWith(compareByDescending<SessionView> { it.running }.thenBy { it.sessionId }).firstOrNull()
+            ?: st.allSessions.sortedBy { it.sessionId }.firstOrNull()
+        if (best != null) {
+            _state.value = st.copy(selectedSessionId = best.sessionId)
+        }
+    }
+
     private fun handleSessionAdded(f: HostSessionAdded) {
         if (_state.value.sessions.containsKey(f.sessionId)) return
         _state.value = _state.value.copy(
@@ -520,6 +597,7 @@ object MonitorRepository {
                 )
                 )
         )
+        ensureSelected()
     }
 
     private fun kindOf(type: String): String = when (type) {
@@ -614,6 +692,13 @@ object MonitorRepository {
     fun cancelQuestion(rpcId: String) {
         val c = client ?: return
         scope.launch { c.respondCancel(rpcId) }
+    }
+
+    /** 选择要聚焦查看的会话（主会话或子代理）。 */
+    fun selectSession(sessionId: String) {
+        if (_state.value.sessions.containsKey(sessionId)) {
+            _state.value = _state.value.copy(selectedSessionId = sessionId)
+        }
     }
 
     /**

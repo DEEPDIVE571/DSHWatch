@@ -38,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -58,13 +60,14 @@ import com.dshwatch.app.data.PendingApproval
 import com.dshwatch.app.data.PendingQuestion
 import com.dshwatch.app.data.Phase
 import com.dshwatch.app.data.SessionView
+import kotlinx.coroutines.delay
 
 /** 流程图中的一个步骤。status: completed / in_progress / pending */
 private data class FlowStep(val status: String, val title: String)
 
 @Composable
 fun DashboardScreen(state: MonitorState, modifier: Modifier = Modifier) {
-    val primary = state.runningSessions.firstOrNull() ?: state.allSessions.firstOrNull()
+    val selected = state.selectedSession
     Column(
         modifier
             .fillMaxSize()
@@ -81,13 +84,12 @@ fun DashboardScreen(state: MonitorState, modifier: Modifier = Modifier) {
             Text(s.pendingQuestion, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
             state.questions.forEach { QuestionBanner(it) }
         }
-        if (primary == null) {
+        if (selected == null) {
             EmptyState()
         } else {
-            FlowchartHeader(primary, state.currentTask)
-            Flowchart(primary, state.feed)
-            BottomInfo(primary)
-            if (state.sessions.size > 1) OtherSessions(state, primary)
+            FlowchartHeader(state, selected, state.currentTask)
+            Flowchart(selected, state.feed)
+            BottomInfo(selected)
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -175,6 +177,18 @@ private fun EmptyState() {
 
 @Composable
 private fun ApprovalBanner(p: PendingApproval) {
+    // 懒人模式：5s 倒计时显示
+    var secondsLeft by remember(p.approvalId) { mutableStateOf(0) }
+    if (p.autoApproveAt != null) {
+        LaunchedEffect(p.autoApproveAt) {
+            while (true) {
+                val left = ((p.autoApproveAt - System.currentTimeMillis()) / 1000).coerceAtLeast(0)
+                secondsLeft = left.toInt()
+                if (left <= 0) break
+                delay(500)
+            }
+        }
+    }
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier
@@ -191,6 +205,15 @@ private fun ApprovalBanner(p: PendingApproval) {
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
+            if (p.autoApproveAt != null) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "${secondsLeft}${L10n.s.autoApproveCountdown}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontWeight = FontWeight.Bold
+                )
+            }
             Spacer(Modifier.height(10.dp))
             Row {
                 Button(onClick = { MonitorRepository.approve(p.rpcId, p.approvalId, p.sessionId) }) { Text(L10n.s.allow) }
@@ -231,7 +254,7 @@ private fun QuestionBanner(q: PendingQuestion) {
 // ---------- 流程图 ----------
 
 @Composable
-private fun FlowchartHeader(s: SessionView, currentTask: Int) {
+private fun FlowchartHeader(state: MonitorState, s: SessionView, currentTask: Int) {
     Spacer(Modifier.height(16.dp))
     Column {
         // 元信息行（全宽）
@@ -277,6 +300,10 @@ private fun FlowchartHeader(s: SessionView, currentTask: Int) {
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
+                if (state.childrenOf(s.sessionId).any { it.running }) {
+                    Spacer(Modifier.width(6.dp))
+                    SubAgentBadge()
+                }
                 Spacer(Modifier.width(6.dp))
                 Icon(
                     if (detailsExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
@@ -303,6 +330,43 @@ private fun FlowchartHeader(s: SessionView, currentTask: Int) {
                     // 有任务步骤时：每步完成快速跳动（实时跟随步骤）；无步骤时：整圈慢速填充
                     durationMs = if (s.todos.isNotEmpty()) 400 else 2200
                 )
+            }
+        }
+        // 副标题：其他主会话（仅实时在线状态，点击切换聚焦）
+        val others = state.mainSessions.filter { it.sessionId != s.sessionId }
+        if (others.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+        }
+        if (others.size == 1) {
+            OtherSessionSubtitle(others[0]) { MonitorRepository.selectSession(others[0].sessionId) }
+        } else if (others.size >= 2) {
+            var othersExpanded by remember { mutableStateOf(false) }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { othersExpanded = !othersExpanded }
+                    .padding(horizontal = 4.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "${L10n.s.otherSessions} (${others.size})",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.width(6.dp))
+                Icon(
+                    if (othersExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    contentDescription = if (othersExpanded) "收起" else "展开",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.weight(1f))
+            }
+            if (othersExpanded) {
+                others.forEach { other ->
+                    OtherSessionSubtitle(other) { MonitorRepository.selectSession(other.sessionId) }
+                }
             }
         }
         // 二级菜单式展开详情（在标题下方展开，不影响上方布局与圆环位置）
@@ -459,36 +523,55 @@ private fun BottomInfo(s: SessionView) {
     }
 }
 
-// ---------- 其他会话 ----------
+// ---------- 子代理徽标 / 其他会话副标题 ----------
 
+/** 大标题后的「子代理」圆角矩形徽标：字号小、颜色淡，仅作存在提示，不可切换。 */
 @Composable
-private fun OtherSessions(state: MonitorState, primary: SessionView) {
-    Spacer(Modifier.height(24.dp))
-    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
-    Spacer(Modifier.height(16.dp))
-    Text("其他会话", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-    Spacer(Modifier.height(4.dp))
-    state.allSessions.filter { it.sessionId != primary.sessionId }.forEach { s ->
-        Row(
+private fun SubAgentBadge() {
+    Surface(
+        shape = RoundedCornerShape(6.dp),
+        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f)
+    ) {
+        Text(
+            L10n.s.subAgent,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+        )
+    }
+}
+
+/** 其他主会话副标题：字号小、颜色淡，仅显示在线状态，点击切换聚焦。 */
+@Composable
+private fun OtherSessionSubtitle(session: SessionView, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
             Modifier
-                .fillMaxWidth()
-                .padding(vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                Modifier
-                    .size(8.dp)
-                    .background(if (s.running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
-            )
-            Spacer(Modifier.width(10.dp))
-            Text(
-                s.goal ?: s.title ?: "${L10n.s.session} ${s.shortId}",
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            Text(s.updatedAt.relativeTime(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+                .size(6.dp)
+                .background(if (session.running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            session.goal ?: session.title ?: "${L10n.s.session} ${session.shortId}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            if (session.running) L10n.s.online else L10n.s.offline,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (session.running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

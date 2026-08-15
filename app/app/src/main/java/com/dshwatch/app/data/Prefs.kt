@@ -38,6 +38,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_NOTIFY_JOBS, true)
         set(v) = sp.edit().putBoolean(KEY_NOTIFY_JOBS, v).apply()
 
+    /** 懒人模式：自动授权所有操作（危险）。默认关闭，需用户主动开启。 */
+    var autoApprove: Boolean
+        get() = sp.getBoolean(KEY_AUTO_APPROVE, false)
+        set(v) = sp.edit().putBoolean(KEY_AUTO_APPROVE, v).apply()
+
     /** 任务完成通知的自定义文本（替换默认文案，可在设置中修改）。 */
     var notifyText: String
         get() = sp.getString(KEY_NOTIFY_TEXT, DEFAULT_NOTIFY_TEXT) ?: DEFAULT_NOTIFY_TEXT
@@ -81,6 +86,7 @@ class Prefs(context: Context) {
         private const val KEY_NOTIFY_APPROVAL = "notifyApproval"
         private const val KEY_NOTIFY_QUESTION = "notifyQuestion"
         private const val KEY_NOTIFY_JOBS = "notifyJobs"
+        private const val KEY_AUTO_APPROVE = "autoApprove"
         private const val KEY_NOTIFY_TEXT = "notifyText"
         private const val KEY_LANG = "lang"
         private const val KEY_TASK_DATE = "taskDate"

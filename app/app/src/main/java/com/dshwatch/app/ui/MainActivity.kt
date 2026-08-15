@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import com.dshwatch.app.data.MonitorRepository
 import com.dshwatch.app.data.Prefs
 import com.dshwatch.app.service.MonitorService
 import com.dshwatch.app.ui.theme.DshWatchTheme
@@ -35,5 +36,17 @@ class MainActivity : ComponentActivity() {
                 MainScreen()
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // 进入前台：恢复全量处理并自动刷新数据
+        MonitorRepository.onAppForeground()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // 退到后台：切轻量模式，只保留授权/任务完成通知通道
+        MonitorRepository.onAppBackground()
     }
 }

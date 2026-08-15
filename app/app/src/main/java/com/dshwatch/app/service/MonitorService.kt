@@ -1,9 +1,11 @@
 package com.dshwatch.app.service
 
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.ServiceCompat
 import com.dshwatch.app.data.MonitorRepository
 import com.dshwatch.app.data.Prefs
@@ -23,6 +25,23 @@ class MonitorService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var stateJob: Job? = null
+    private var wakeLock: PowerManager.WakeLock? = null
+
+    /** 部分唤醒锁：锁屏时保持 CPU 运行，确保 WebSocket 帧实时处理、通知即时弹出。 */
+    private fun acquireWakeLock() {
+        try {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "DSHWatch::monitor").apply {
+                setReferenceCounted(false)
+                acquire()
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun releaseWakeLock() {
+        try { wakeLock?.release() } catch (_: Exception) {}
+        wakeLock = null
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -33,6 +52,7 @@ class MonitorService : Service() {
             Notifications.foregroundNotification(this, "正在连接…"),
             if (android.os.Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
         )
+        acquireWakeLock()
         observeState()
         MonitorRepository.init(this)
         MonitorRepository.startIfConfigured(Prefs(this))
@@ -64,6 +84,7 @@ class MonitorService : Service() {
     override fun onDestroy() {
         stateJob?.cancel()
         MonitorRepository.stop()
+        releaseWakeLock()
         scope.cancel()
         super.onDestroy()
     }

@@ -31,6 +31,7 @@ object L10n {
         val connecting: String
         val running: String
         val session: String
+        val otherSessions: String
         val workProgress: String
         val details: String
         val path: String
@@ -52,6 +53,9 @@ object L10n {
         val inputAnswer: String
         val previous: String
         val next: String
+        val subAgent: String
+        val online: String
+        val offline: String
         val reject: String
         val allow: String
         // 动态
@@ -94,6 +98,13 @@ object L10n {
         val resetOverview: String
         val battery: String
         val batteryExempt: String
+        val lazyMode: String
+        val lazyModeDesc: String
+        val lazyModeConfirmTitle: String
+        val lazyModeConfirmBody: String
+        val confirmEnable: String
+        val evAutoApproved: String
+        val autoApproveCountdown: String
         val language: String
         val zhLang: String
         val enLang: String
@@ -133,6 +144,7 @@ object L10n {
         override val connecting = "连接中…"
         override val running = "运行中"
         override val session = "会话"
+        override val otherSessions = "其他会话"
         override val workProgress = "工作进度"
         override val details = "展开详情"
         override val path = "目录"
@@ -153,6 +165,9 @@ object L10n {
         override val inputAnswer = "输入回答…"
         override val previous = "上一页"
         override val next = "下一页"
+        override val subAgent = "子代理"
+        override val online = "在线"
+        override val offline = "离线"
         override val reject = "拒絕"
         override val allow = "允許"
         override val latestFeed = "最新动态"
@@ -193,6 +208,13 @@ object L10n {
         override val resetOverview = "重置状态与概览"
         override val battery = "请求忽略电池优化（提升后台存活率）"
         override val batteryExempt = "电池优化：已豁免"
+        override val lazyMode = "懒人模式 · 自动授权？？？"
+        override val lazyModeDesc = "自动允许所有授权请求，跳过人工确认（危险）"
+        override val lazyModeConfirmTitle = "开启懒人模式？？？"
+        override val lazyModeConfirmBody = "开启后将自动允许所有授权请求，不再弹窗确认。这可能让智能体直接执行危险操作，确定开启？"
+        override val confirmEnable = "确认开启"
+        override val evAutoApproved = "已自动授权："
+        override val autoApproveCountdown = "秒后自动授权"
         override val language = "语言 / Language"
         override val zhLang = "中文"
         override val enLang = "English"
@@ -229,6 +251,7 @@ object L10n {
         override val connecting = "Connecting…"
         override val running = "Running"
         override val session = "Session"
+        override val otherSessions = "Other sessions"
         override val workProgress = "Work in progress"
         override val details = "Details"
         override val path = "Path"
@@ -249,6 +272,9 @@ object L10n {
         override val inputAnswer = "Type your answer…"
         override val previous = "Previous"
         override val next = "Next"
+        override val subAgent = "Sub-agent"
+        override val online = "Online"
+        override val offline = "Offline"
         override val reject = "Reject"
         override val allow = "Allow"
         override val latestFeed = "Latest"
@@ -289,6 +315,13 @@ object L10n {
         override val resetOverview = "Reset state & overview"
         override val battery = "Request battery-optimization exemption"
         override val batteryExempt = "Battery optimization: exempted"
+        override val lazyMode = "Lazy Mode · Auto-approve???"
+        override val lazyModeDesc = "Auto-approve all authorization requests (dangerous)"
+        override val lazyModeConfirmTitle = "Enable Lazy Mode???"
+        override val lazyModeConfirmBody = "This will auto-approve all authorization requests without confirmation, possibly allowing dangerous actions. Enable it?"
+        override val confirmEnable = "Enable"
+        override val evAutoApproved = "Auto-approved: "
+        override val autoApproveCountdown = "s to auto-approve"
         override val language = "Language"
         override val zhLang = "中文"
         override val enLang = "English"
